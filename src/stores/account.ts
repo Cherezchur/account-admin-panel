@@ -56,8 +56,6 @@ export const useAccountStore = defineStore('account', () => {
     function saveToStorage() {
         const oldMap = new Map(initialAccounts.value.map(item => [item.id, item]));
 
-        console.log('saveToStorage oldMap:', oldMap);
-
         const result = accounts.value.map(item => {
             if (item.isValid) {
                 console.log('isValid');
@@ -68,9 +66,6 @@ export const useAccountStore = defineStore('account', () => {
                 return oldMap.get(item.id)!
             }
         }).filter(item => item !== undefined);
-
-        console.log('saveToStorage result: ', result);
-        
         
         localStorage.setItem(STORAGE_KEY, JSON.stringify(result));
     }
