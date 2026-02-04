@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // librarys
 import { ref, reactive, computed } from 'vue';
-// store
-import { useAccountStore } from '../stores/account';
 // types
-import type { Account } from '../types/account';
-import type { FormInstance } from 'element-plus'
+import type { Account, Tag } from '../types/account';
+import type { FormInstance } from 'element-plus';
+// composables
+import { validateLogin, validatePassword } from '../composables/validates';
 // components
 import Tags from './Tags.vue';
 // const
@@ -20,39 +20,13 @@ const props = defineProps<{
   isPasword: Boolean,
 }>()
 
-const store = useAccountStore();
+const emit = defineEmits(['update', 'saveStore', 'removeAccount'])
 
+const currentAccount = reactive(props.account);
 const formRef = ref<FormInstance>();
 const errors = reactive<Record<string, string>>({});
 
-const validateLogin = (_: any, value: string, callback: Function) => {
-  if (!value || value.length < 4) {
-    callback(new Error('Логин должен быть минимум 4 символа'))
-  } else {
-    callback()
-  }
-}
-
-const validatePassword = (_: any, value: string, callback: Function) => {
-  if (!value) {
-    callback(new Error('Введите пароль'))
-    return
-  }
-
-  const hasUppercase = /[A-ZА-ЯЁ]/.test(value)
-  const hasNumber = /[0-9]/.test(value)
-  const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(value)
-
-  if (!hasUppercase || !hasNumber || !hasSpecial) {
-    callback(
-      new Error(
-        'Пароль должен содержать заглавную букву, число и спецсимвол'
-      )
-    )
-  } else {
-    callback()
-  }
-}
+const isPassword = computed(() => currentAccount.password !== null)
 
 const rules = {
     login: [
@@ -60,7 +34,7 @@ const rules = {
         { validator: validateLogin, trigger: 'blur' }
     ],
     password: [
-        { required: props.isPasword, trigger: 'blur' },
+        { required: isPassword, trigger: 'blur' },
         { validator: validatePassword, trigger: 'blur' }
     ]
 }
@@ -75,39 +49,43 @@ function onValidate(prop: string, isValid: boolean, message: string) {
     }
 }
 
-async function onSelectChange(account: Account) {
+function changeTags(tags:Tag[]) {
+    emit('update', Object.assign(props.account, { tags: tags }));
+    emit('saveStore');
+}
+
+function onSelectChange(account: Account) {
     if (account.type !== ACCOUNT_TYPES.LDAP.value) {
-        store.updateAccount(Object.assign(props.account, { isValid: false }));
+        emit('update', Object.assign(currentAccount, { isValid: false }));
         setTimeout(() => onInputChange('password'));
         return;
     }
-    store.updateAccount(account);
-    store.saveToStorage();
+    emit('update', Object.assign(currentAccount))
+    emit('saveStore')
 }
 
 async function onInputChange(type: inputTypes) {
     try {
         await formRef.value?.validateField(type);
     } catch (e) {
-        store.updateAccount(Object.assign(props.account, { isValid: false }));
+        emit('update', Object.assign(props.account, { isValid: false }))
         return;
     }
 
     if (!isFormValid.value) {
-        store.updateAccount(Object.assign(props.account, { isValid: false }));
+        emit('update', Object.assign(props.account, { isValid: false }))
         return;
     }
     
-
     if (props.isPasword) {
         if (props.account.login && props.account.password) {
-            store.updateAccount(Object.assign(props.account, { isValid: true }));
-            store.saveToStorage();
+            emit('update', Object.assign(props.account, { isValid: true }))
+            emit('saveStore')
         }
     } else {
         if (props.account.login) {
-            store.updateAccount(Object.assign(props.account, { isValid: true }));
-            store.saveToStorage();
+            emit('update', Object.assign(props.account, { isValid: true }))
+            emit('saveStore')
         }
     }
 }
@@ -118,7 +96,7 @@ async function onInputChange(type: inputTypes) {
         ref="formRef"
         class="AccountRowForm"
         :span="24"
-        :model="account"
+        :model="currentAccount"
         :rules="rules"
         inline
         status-icon
@@ -126,8 +104,10 @@ async function onInputChange(type: inputTypes) {
     >
         <el-col :span="5">
             <el-form-item>
-                <Tags :account="account"/>
-                <span>{{ account.id }}</span>
+                <Tags
+                    :tags="currentAccount.tags"
+                    @changeTags="changeTags"
+                />
             </el-form-item>
         </el-col>
 
@@ -137,7 +117,7 @@ async function onInputChange(type: inputTypes) {
         >
             <el-form-item class="select">
                 <el-select
-                    v-model="account.type"
+                    v-model="currentAccount.type"
                     placeholder="Тип"
                     @change="onSelectChange(account)"
                 >
@@ -154,7 +134,7 @@ async function onInputChange(type: inputTypes) {
         <el-col :span="5">
             <el-form-item prop="login">
                 <el-input
-                    v-model="account.login"
+                    v-model="currentAccount.login"
                     placeholder="Логин"
                     @blur="onInputChange('login')"
                 />
@@ -163,11 +143,11 @@ async function onInputChange(type: inputTypes) {
 
         <el-col :span="5">
             <el-form-item
-                v-if="isPasword"
+                v-if="isPassword"
                 prop="password"
             >
                 <el-input
-                    v-model="account.password"
+                    v-model="currentAccount.password"
                     type="password"
                     show-password
                     placeholder="Пароль"
@@ -179,7 +159,7 @@ async function onInputChange(type: inputTypes) {
         <el-button
             type="danger"
             text
-            @click="store.removeAccount(account.id)"
+            @click="$emit('removeAccount', currentAccount.id)"
         >
             ✕
         </el-button>

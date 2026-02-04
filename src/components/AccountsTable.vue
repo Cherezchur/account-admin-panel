@@ -33,6 +33,9 @@ const store = useAccountStore();
             :key="account.id"
             :is-pasword="account.password !== null"
             :account="account"
+            @update="store.updateAccount"
+            @saveStore="store.saveToStorage"
+            @removeAccount="store.removeAccount"
         />
     </el-container>
 </template>

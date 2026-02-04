@@ -57,12 +57,9 @@ export const useAccountStore = defineStore('account', () => {
         const oldMap = new Map(initialAccounts.value.map(item => [item.id, item]));
 
         const result = accounts.value.map(item => {
-            if (item.isValid) {
-                console.log('isValid');
-                
+            if (item.isValid) {               
                 return item;
             } else if (!item.isValid && oldMap.has(item.id)) {
-                console.log('isInValid');
                 return oldMap.get(item.id)!
             }
         }).filter(item => item !== undefined);

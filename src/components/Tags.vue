@@ -1,22 +1,22 @@
 <script setup lang="ts">
 import { ref, watch, type PropType } from 'vue';
-import type { Account } from '../types/account';
+import type { Tag } from '../types/account';
 
 const props = defineProps({
-    account: {
-        type: Object as PropType<Account>,
+    tags: {
+        type: Object as PropType<Tag[]>,
         require: true,
     }
 });
 
-const ERROR_TEXT = 'Ошибка при обновлении записи';
+const emits = defineEmits(['changeTags'])
 
 const localText = ref('');
 
 watch(
-    () => props.account,
-    (account) => {
-        const text = account?.tags.map(w => w?.text).join(';');
+    () => props.tags,
+    (tags) => {
+        const text = tags?.map(w => w?.text).join(';');
 
         if (text) {
             localText.value = text;
@@ -25,17 +25,15 @@ watch(
     { immediate: true }
 )
 
-const commit = (account?:Account) => {
-    if (!account) {
-        console.error(ERROR_TEXT);
-        return;
-    }
-
-    account.tags = localText.value
+const changeTags = () => {
+    console.log('changeTags with Tags:');
+    
+    const tags = localText.value
         .split(';')
         .map(v => v.trim())
         .filter(Boolean)
         .map(text => ({ text }))
+    emits('changeTags', tags)
 }
 </script>
 
@@ -43,6 +41,6 @@ const commit = (account?:Account) => {
     <el-input
         v-model="localText"
         placeholder="Метка"
-        @blur="commit(account)"
+        @blur="changeTags"
     />
 </template>
