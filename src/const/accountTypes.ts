@@ -1,4 +1,10 @@
 export const ACCOUNT_TYPES = {
-    LDAP: 'LDAP',
-    LOCAL:'Локальная'
+    LDAP: {
+        label: 'LDAP',
+        value: 'ldap'
+    },
+    LOCAL: {
+        label: 'Локальная',
+        value: 'local',
+    }
 };
